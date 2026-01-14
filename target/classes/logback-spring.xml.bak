@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+
+    <!-- Корневой логгер: пишет все сообщения уровня INFO и выше -->
+    <root level="DEBUG">
+        <appender-ref ref="ROLLING" />
+    </root>
+
+    <!-- Один аппендер с ротацией -->
+    <appender name="ROLLING"
+              class="ch.qos.logback.core.rolling.RollingFileAppender">
+
+        <!-- Текущий файл логов -->
+        <file>logs/app.log</file>
+
+        <!-- Политика ротации: один файл в день, максимум 30 дней -->
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <!-- Имя архивных файлов: дата + индекс, если превышен размер -->
+            <fileNamePattern>logs/app.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
+            <!-- Триггер ротации: одновременно по дате и по размеру -->
+            <maxFileSize>10MB</maxFileSize>
+            <!-- Хранить архивы 30 дней -->
+            <maxHistory>30</maxHistory>
+        </rollingPolicy>
+
+        <!-- Формат каждой строки лога -->
+        <encoder>
+            <pattern>
+                %d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %msg%n
+            </pattern>
+        </encoder>
+    </appender>
+
+</configuration>
