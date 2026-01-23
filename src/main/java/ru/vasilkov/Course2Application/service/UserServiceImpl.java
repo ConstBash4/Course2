@@ -31,8 +31,6 @@ public class UserServiceImpl implements UserService {
         this.passwordEncoder = passwordEncoder;
     }
 
-    /* ---------- Регистрация ---------- */
-
     public UserDto register(UserDto dto) {
         if (userRepository.existsByUsername(dto.getUsername())) {
             throw new IllegalArgumentException("Username is already taken");
@@ -44,7 +42,6 @@ public class UserServiceImpl implements UserService {
                 .enabled(true)
                 .build();
 
-        // По умолчанию создаём роль “READ_ONLY”, если ролей нет
         Role userRole = roleRepository.findByName("READ_ONLY")
                 .orElseThrow(() -> new IllegalStateException("Role READ_ONLY not found"));
 
@@ -60,28 +57,22 @@ public class UserServiceImpl implements UserService {
     }
 
     public UserDto create(UserDto dto) {
-        // 1. Проверяем, что логин уникален
         if (userRepository.existsByUsername(dto.getUsername())) {
             throw new IllegalArgumentException("Username is already taken");
         }
 
-        // 2. Создаём объект User без ролей
         User user = User.builder()
                 .username(dto.getUsername())
                 .password(passwordEncoder.encode(dto.getPassword()))
                 .enabled(true)
                 .build();
 
-        // 3. Устанавливаем роли
         Set<Role> roles = resolveRoles(dto.getRoles());
         user.setRoles(roles);
 
-        // 4. Сохраняем и конвертируем обратно в DTO
         User saved = userRepository.save(user);
         return toDto(saved);
     }
-
-    /* ---------- CRUD ---------- */
 
     public UserDto getUser(Long id) {
         User u = userRepository.findById(id)
@@ -106,16 +97,12 @@ public class UserServiceImpl implements UserService {
         }
 
         if (dto.getRoles() != null) {
-            // Получаем сущности Role по именам
             Set<Role> roleList = roleRepository.findByNameIn(dto.getRoles());
 
-            // Вариант «строгой» проверки: если какой‑то ролей нет – бросаем исключение
             if (roleList.size() != dto.getRoles().size()) {
-                // Можно собрать список недостающих ролей, но для простоты: просто бросаем
                 throw new IllegalArgumentException("Some roles in DTO do not exist");
             }
 
-            // Сохраняем ровно эти роли (Set<Role>)
             u.setRoles(roleList);
         }
 
@@ -127,8 +114,6 @@ public class UserServiceImpl implements UserService {
         userRepository.deleteById(id);
     }
 
-    /* ---------- Поиск ---------- */
-
     public Optional<UserDto> findByUsername(String username) {
         return userRepository.findByUsername(username)
                 .map(this::toDto);
@@ -139,14 +124,10 @@ public class UserServiceImpl implements UserService {
                 .map(this::toDto);
     }
 
-    /* ---------- Работа с ролями ---------- */
-
     @Override
     public List<Role> getAllRoles() {
         return roleRepository.findAll();
     }
-
-    /* ---------- Вспомогательные ---------- */
 
     private UserDto toDto(User u) {
         return UserDto.builder()
@@ -162,14 +143,12 @@ public class UserServiceImpl implements UserService {
 
     private Set<Role> resolveRoles(Set<String> roleNames) {
         if (roleNames == null || roleNames.isEmpty()) {
-            // По умолчанию – READ_ONLY
             Role readOnly = roleRepository.findByName("READ_ONLY")
                     .orElseThrow(() ->
                             new IllegalStateException("Role READ_ONLY not found"));
             return Set.of(readOnly);
         }
 
-        // Ограничиваемся только одной ролью
         if (roleNames.size() > 1) {
             throw new IllegalArgumentException(
                     "User can have only one role, but got: " + roleNames);

@@ -42,8 +42,8 @@ public class LogisticController {
 
         String username = authentication.getName();
         Optional<UserDto> user = userService.findByUsername(username);
-        log.debug("GET /logistic – начат вывод списка транспорта и поездок");
-        log.debug("Пользователь, открывший страницу: {}", username);
+        log.debug("show /logistic");
+        log.debug("The user who opened the page: {}", username);
 
         UserDto userDto = user
                 .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
@@ -51,7 +51,7 @@ public class LogisticController {
         Long userId = userDto.getId();
         boolean isAdminOrReadOnly = userDto.getRoles().stream()
                 .anyMatch(role -> hasAnyRole(role, "ADMIN", "READ_ONLY"));
-        log.debug("Пользователь {} имеет роль ADMIN/READ_ONLY: {}", username, isAdminOrReadOnly);
+        log.debug("User {} has role ADMIN/READ_ONLY: {}", username, isAdminOrReadOnly);
 
         List<VehicleDto> vehicles;
         List<TripDto> trips;
@@ -66,7 +66,7 @@ public class LogisticController {
                     .flatMap(List::stream)
                     .collect(Collectors.toList());
         }
-        log.debug("Список содержит {} транспорта и {} рейсов", vehicles.size(), trips.size());
+        log.debug("The list contains {} transport and {} trips", vehicles.size(), trips.size());
 
         mav.addObject("vehicles", vehicles);
         mav.addObject("trips", trips);
@@ -81,7 +81,7 @@ public class LogisticController {
                 ? vehicleService.findById(vehicleId).orElse(new VehicleDto())
                 : new VehicleDto();
 
-        if(vehicleId == null) {vehicleDto.setOwnerId(getUserId(authentication));} // установка OwnerId при создании
+        if(vehicleId == null) {vehicleDto.setOwnerId(getUserId(authentication));}
         mav.addObject("vehicle", vehicleDto);
         //mav.addObject("current_user", userId);
         return mav;
@@ -102,71 +102,70 @@ public class LogisticController {
 
     @PostMapping("/createVehicle")
     public String createVehicle(@ModelAttribute VehicleDto vehicle) {
-        log.debug("POST /logistic/createVehicle – создаётся транспорт: {}", vehicle);
+        log.debug("POST /logistic/createVehicle – creating transport: {}", vehicle);
         vehicleService.createVehicle(vehicle);
         return "redirect:/logistic";
     }
 
     @PostMapping("/createTrip")
     public String createTrip(@ModelAttribute TripDto trip) {
-        log.debug("POST /logistic/createTrip – создаётся рейс: {}", trip);
+        log.debug("POST /logistic/createTrip – creating trip: {}", trip);
         tripService.createTrip(trip);
         return "redirect:/logistic";
     }
 
     @PostMapping("/updateVehicle")
     public String updateVehicle(@ModelAttribute VehicleDto vehicle) {
-        log.debug("POST /logistic/updateVehicle – обновляем транспорт id={}", vehicle.getId());
+        log.debug("POST /logistic/updateVehicle – update vehicle id={}", vehicle.getId());
         vehicleService.updateVehicle(vehicle.getId(), vehicle);
         return "redirect:/logistic";
     }
 
     @PostMapping("/updateTrip")
     public String updateTrip(@ModelAttribute TripDto trip) {
-        log.debug("POST /logistic/updateTrip – обновляем рейс id={}", trip.getId());
+        log.debug("POST /logistic/updateTrip – update trip id={}", trip.getId());
         tripService.updateTrip(trip.getId(), trip);
         return "redirect:/logistic";
     }
 
     @GetMapping("/deleteVehicle")
     public String deleteVehicle(@RequestParam Long vehicleId) {
-        log.debug("GET /logistic/deleteVehicle – удаляем транспорт id={}", vehicleId);
+        log.debug("GET /logistic/deleteVehicle – delete vehicle id={}", vehicleId);
         vehicleService.deleteVehicle(vehicleId);
         return "redirect:/logistic";
     }
 
     @GetMapping("/deleteTrip")
     public String deleteTrip(@RequestParam Long tripId) {
-        log.debug("GET /logistic/deleteTrip – удаляем рейс id={}", tripId);
+        log.debug("GET /logistic/deleteTrip – delete trip id={}", tripId);
         tripService.deleteTrip(tripId);
         return "redirect:/logistic";
     }
 
     @GetMapping("/calc")
     public ModelAndView showCalcForm(@RequestParam(name = "year", required = false) Integer year, Authentication authentication) {
-        log.debug("GET /logistic/calc – выводим форму расчёта эффективности");
+        log.debug("GET /logistic/calc – display the efficiency calculation form");
         ModelAndView mav = new ModelAndView("calc-logistic");
 
         boolean is_admin = isAdmin(authentication);
 
         List<Integer> years = is_admin ? tripService.getTripYears() : tripService.getTripYearsById(getUserId(authentication));
         mav.addObject("years", years);
-        log.debug("Доступные года с минимум двумя поездками: {}", years);
 
         if (year != null) {
-            log.debug("Запрошен год: {}", year);
+            log.debug("Year requested: {}", year);
 
             BigDecimal efficiency;
             if (is_admin) {          // ADMIN
                 efficiency = tripService.calculateFuelEfficiency(year);
             } else {                                // USER
-                Long userId = getUserId(authentication); // <-- теперь через userService
+                Long userId = getUserId(authentication);
                 efficiency = tripService.calculateFuelEfficiencyForUser(year, userId);
             }
 
             mav.addObject("selected_year", year);
             mav.addObject("efficiency", efficiency);
-            log.info("Калькуляция эффективности для года {} → {}", year, efficiency);
+            log.info("Efficiency calculation for the year {} → {}", year, efficiency);
         }
         return mav;
     }

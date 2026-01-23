@@ -30,8 +30,6 @@ public class TripServiceImpl implements TripService{
         this.vehicleRepository = vehicleRepository;
     }
 
-    /* ---------- CRUD ---------- */
-
     public void createTrip(TripDto dto) {
         Vehicle vehicle = vehicleRepository.findById(dto.getVehicleId())
                 .orElseThrow(() -> new IllegalArgumentException("Vehicle not found"));
@@ -74,15 +72,14 @@ public class TripServiceImpl implements TripService{
 
     public BigDecimal calculateFuelEfficiency(int year) {
 
-        // 1. Получаем все «доступные» годы
         List<Integer> yearsWithTrips = tripRepository.findYears();
 
-        // 2. Если выбранный год не в списке, считаем, что данных нет
+        // Если выбранный год не в списке, считаем, что данных нет
         if (!yearsWithTrips.contains(year)) {
             return BigDecimal.ZERO;
         }
 
-        // 3. Берём все поездки за выбранный год
+        // все поездки за выбранный год
         List<Trip> tripsForYear = tripRepository.findByTripDateYear(year);
 
         BigDecimal fuelSum = tripsForYear.stream()
@@ -90,7 +87,7 @@ public class TripServiceImpl implements TripService{
                 .filter(Objects::nonNull)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        // 2b. Сумма дистанции всех поездок (null → 0)
+        // Сумма дистанции всех поездок
         BigDecimal distanceSum = tripsForYear.stream()
                 .map(Trip::getDistanceKm)
                 .filter(Objects::nonNull)
@@ -108,16 +105,12 @@ public class TripServiceImpl implements TripService{
 
         List<Trip> allTrips = new LinkedList<>();
         for (Vehicle vehicle : vehicles) {
-            // 1) Все поездки машины
             List<Trip> vehicleTrips = tripRepository.findByVehicleId(vehicle.getId());
 
-            // 2) Только поездки в нужном году
             List<Trip> tripsInYear = vehicleTrips.stream()
                     .filter(t -> t.getTripDate().getYear() == year)
                     .toList();
 
-            // 3) Отсеиваем машины с < 2 поездками
-            //if (tripsInYear.size() < 2) continue;
 
             allTrips.addAll(tripsInYear);
         }
@@ -138,8 +131,6 @@ public class TripServiceImpl implements TripService{
 
         return distanceSum.divide(fuelSum, 2, RoundingMode.HALF_UP);
     }
-
-    /* ---------- Доп. методы ---------- */
 
     public List<TripDto> findByVehicleId(Long vehicleId) {
         return tripRepository.findByVehicleId(vehicleId)
@@ -169,8 +160,6 @@ public class TripServiceImpl implements TripService{
                 .sorted()
                 .toList();
     }
-
-    /* ---------- Вспомогательные ---------- */
 
     private TripDto toDto(Trip t) {
         return TripDto.builder()

@@ -25,60 +25,21 @@ public class CommonController {
 
     @GetMapping("/")
     public String slash() {
-        log.debug("Переадресация корня / → /index");
+        log.debug("redirect / → /index");
         return "redirect:/index";
     }
 
     @GetMapping("/index")
     public String home() {
-        log.debug("Показ главной страницы /index");
+        log.debug("show /index");
         return "index";
     }
 
     @GetMapping("/about")
     public String about() {
-        log.debug("Показ страницы «Информация» /about");
+        log.debug("show /about");
         return "about";
     }
-
-//    @GetMapping("/login")
-//    public String login() {
-//        log.debug("Показ страницы входа /login");
-//        return "login";
-//    }
-//
-//    @GetMapping("/register")
-//    public String showRegistrationForm(Model model) {
-//        log.debug("Отображение формы регистрации /register");
-//        UserDto user = new UserDto();
-//        model.addAttribute("user", user);
-//        return "register";
-//    }
-//
-//    @PostMapping("/register/save")
-//    public String registration(@Valid @ModelAttribute("user") UserDto userDto,
-//                               BindingResult result,
-//                               Model model) {
-//        log.info("Начат процесс регистрации пользователя «{}»", userDto.getUsername());
-//        Optional<UserDto> existingUser = userService.findByUsername(userDto.getUsername());
-//
-//        if(existingUser.isPresent()) {
-//            log.warn("Пользователь «{}» пытается зарегистрироваться повторно", userDto.getUsername());
-//            result.rejectValue("username", null,
-//                    "Пользователь с таким именем уже существует.");
-//        }
-//
-//        if(result.hasErrors()) {
-//            log.warn("Регистрация завершилась ошибками валидации: {}", result.getAllErrors());
-//            model.addAttribute("user", userDto);
-//            return "/register";
-//        }
-//
-//        userService.register(userDto);
-//        log.info("Пользователь «{}» успешно зарегистрирован", userDto.getUsername());
-//
-//        return "redirect:/register?success";
-//    }
 
     @GetMapping("/auth")
     public ModelAndView auth(@RequestParam(value = "mode", defaultValue = "login") String mode) {
@@ -96,22 +57,22 @@ public class CommonController {
     public String registration(@Valid @ModelAttribute("user") UserDto userDto,
                                BindingResult bindingResult,
                                RedirectAttributes redirectAttributes) {
-        log.info("Начат процесс регистрации пользователя «{}»", userDto.getUsername());
+        log.info("user registration process started «{}»", userDto.getUsername());
         Optional<UserDto> existingUser = userService.findByUsername(userDto.getUsername());
 
         if(existingUser.isPresent()) {
-            log.warn("Пользователь «{}» пытается зарегистрироваться повторно", userDto.getUsername());
+            log.warn("User «{}» tries to register again", userDto.getUsername());
             bindingResult.rejectValue("username", null,
-                    "Пользователь с таким именем уже существует.");
+                    "Пользователь с таким именем уже существует");
         }
 
         if(bindingResult.hasErrors()) {
-            log.warn("Регистрация завершилась ошибками валидации: {}", bindingResult.getAllErrors());
+            log.warn("Registration failed with validation errors: {}", bindingResult.getAllErrors());
             return "auth-form";
         }
 
         userService.register(userDto);
-        log.info("Пользователь «{}» успешно зарегистрирован", userDto.getUsername());
+        log.info("User «{}» successfully registered", userDto.getUsername());
         redirectAttributes.addAttribute("success", true);
         return "redirect:/auth?mode=login";
     }

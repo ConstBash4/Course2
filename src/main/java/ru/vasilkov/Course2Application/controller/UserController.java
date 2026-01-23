@@ -36,18 +36,6 @@ public class UserController {
         return mav;
     }
 
-//    @GetMapping("/userForm")
-//    public ModelAndView showForm(@RequestParam(required = false) Long userId) {
-//        ModelAndView mav = new ModelAndView("user-form");
-//        UserDto user = (userId != null)
-//                ? userService.findById(userId).orElse(new UserDto())
-//                : new UserDto();
-//
-//        mav.addObject("user", user);
-//        mav.addObject("list_roles", userService.getAllRoles());
-//        return mav;
-//    }
-
     @GetMapping("/userForm")
     public String showForm(@RequestParam(required = false) Long userId, Model model) {
         UserDto user = (userId != null)
@@ -66,13 +54,13 @@ public class UserController {
         Optional<UserDto> existingUser = userService.findById(userDto.getId());
 
         if(existingUser.isEmpty()) {
-            log.warn("Пользователь «{}» пытается зарегистрироваться повторно", userDto.getUsername());
+            log.warn("User «{}» not found", userDto.getUsername());
             bindingResult.rejectValue("username", null,
                     "Пользователь с таким id не найден.");
         }
 
         if(bindingResult.hasErrors()) {
-            log.warn("Регистрация завершилась ошибками валидации: {}", bindingResult.getAllErrors());
+            log.warn("User update failed with validation errors: {}", bindingResult.getAllErrors());
             model.addAttribute("list_roles", userService.getAllRoles());
             return "user-form";
         }
@@ -88,14 +76,14 @@ public class UserController {
         Optional<UserDto> existingUser = userService.findByUsername(userDto.getUsername());
 
         if(existingUser.isPresent()) {
-            log.warn("Пользователь «{}» пытается зарегистрироваться повторно", userDto.getUsername());
+            log.warn("This username already exists - «{}»", userDto.getUsername());
             bindingResult.rejectValue("username", null,
                     "Пользователь с таким именем уже существует.");
 
         }
 
         if(bindingResult.hasErrors()) {
-            log.warn("Регистрация завершилась ошибками валидации: {}", bindingResult.getAllErrors());
+            log.warn("User creation failed with validation errors: {}", bindingResult.getAllErrors());
             model.addAttribute("list_roles", userService.getAllRoles());
             return "user-form";
         }

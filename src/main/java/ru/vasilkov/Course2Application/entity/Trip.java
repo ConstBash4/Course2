@@ -31,7 +31,7 @@ public class Trip {
     @Column(name = "distance_km", nullable = false, precision = 7, scale = 2)
     private BigDecimal distanceKm;
 
-    // DECIMAL(6,2) – nullable
+    // DECIMAL(6,2)
     @Column(name = "fuel_used_l", precision = 6, scale = 2)
     private BigDecimal fuelUsedL;
 }
